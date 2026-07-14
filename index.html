@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Оператор активностей</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+.ops{
+  --bg:#0E1116; --bg2:#141922; --surface:#1A2029; --surface2:#20272F;
+  --line:#262E38; --line2:#333C47; --text:#E7EBF0; --muted:#8B95A2; --faint:#5C6672;
+  --accent:#E0A44A; --accent-ink:#1a1206; --done:#43B58F; --done-dim:#1f4a40;
+}
+.ops *{box-sizing:border-box}
+.ops{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,sans-serif;font-size:14px;line-height:1.5}
+.ops button,.ops input,.ops textarea{font-family:inherit}
+.ops .eyebrow{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);font-weight:700}
+
+.ops{min-height:100vh;display:grid;grid-template-columns:216px 1fr}
+.ops.withHint{grid-template-columns:216px 1fr 340px}
+
+/* rail */
+.ops .rail{background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;gap:16px;position:sticky;top:0;height:100vh}
+.ops .brand{font-family:'JetBrains Mono',monospace;font-weight:700;letter-spacing:.16em;font-size:12px;display:flex;align-items:center;gap:8px;padding:0 6px}
+.ops .brand .dot{width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.ops .rail nav{display:flex;flex-direction:column;gap:2px}
+.ops .nav{text-align:left;background:none;border:none;color:var(--muted);padding:9px 10px;border-radius:8px;cursor:pointer;font:inherit;font-weight:500;transition:.15s}
+.ops .nav:hover{background:var(--surface);color:var(--text)}
+.ops .nav.on{background:var(--surface);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+.ops .jump{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:12px}
+.ops .jump .eyebrow{padding:0 6px 6px}
+.ops .jumpItem{display:flex;align-items:center;gap:6px;background:none;border:none;color:var(--muted);padding:7px 8px;border-radius:6px;cursor:pointer;font:inherit;transition:.15s}
+.ops .jumpItem:hover{background:var(--surface);color:var(--text)}
+.ops .jumpName{flex:1;text-align:left;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ops .count{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint);background:var(--surface2);padding:1px 6px;border-radius:5px}
+.ops .count.full{color:var(--done);background:var(--done-dim)}
+.ops .railData{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
+.ops .railData .eyebrow{padding:0 6px 2px}
+.ops .dataBtn{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line2);color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit;font-weight:500;font-size:13px;transition:.15s}
+.ops .dataBtn:hover{background:var(--surface2);border-color:var(--accent)}
+
+/* main */
+.ops .main{min-width:0}
+.ops .pane{padding:26px 30px;max-width:920px}
+.ops .head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.ops .head h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:4px 0 0}
+.ops .headBtns{display:flex;gap:8px}
+.ops .lede{color:var(--muted);max-width:640px;margin:-8px 0 22px}
+
+.ops .btn{font:inherit;font-weight:600;border-radius:8px;padding:9px 15px;cursor:pointer;border:1px solid transparent;transition:.15s;white-space:nowrap}
+.ops .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.ops .btn.primary:hover{filter:brightness(1.08)}
+.ops .btn.ghost{background:var(--surface);color:var(--text);border-color:var(--line2)}
+.ops .btn.ghost:hover{background:var(--surface2)}
+.ops .btn.ghost.danger:hover{color:#e0736a;border-color:#5a3230}
+
+.ops .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ops .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ops .card h3{font-size:16px;font-weight:600;margin:0}
+.ops .chips{display:flex;gap:6px}
+.ops .chip{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);background:var(--surface2);padding:2px 8px;border-radius:6px}
+.ops .actTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.ops .blockline{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.ops .pill{font-size:12px;color:var(--muted);background:var(--bg2);border:1px solid var(--line);padding:4px 9px;border-radius:7px}
+.ops .runlist{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.ops .runrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;transition:.15s;width:100%}
+.ops .runrow:hover{border-color:var(--line2)}
+.ops .runbar{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.ops .runbar>span{display:block;height:100%;background:var(--done);border-radius:3px;transition:width .3s}
+.ops .runmeta{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.ops .rundate{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--faint)}
+.ops .actActions{display:flex;gap:8px;flex-wrap:wrap}
+
+.ops .blkHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.ops .blkNameInput{flex:1;min-width:0;background:none;border:none;border-bottom:1.5px solid transparent;color:var(--text);font:inherit;font-weight:600;font-size:16px;padding:2px 0}
+.ops .blkNameInput:hover{border-bottom-color:var(--line2)}
+.ops .blkNameInput:focus{outline:none;border-bottom-color:var(--accent)}
+.ops .blkHeadBtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.ops .cardlist{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ops .stepRow{display:flex;align-items:center;gap:6px}
+.ops .stepMain{flex:1;min-width:0;text-align:left;background:var(--bg2);border:1px solid var(--line);color:var(--muted);font:inherit;font-size:13.5px;padding:8px 11px;border-radius:8px;cursor:pointer;transition:.15s;display:flex;justify-content:space-between;align-items:center;gap:8px;overflow:hidden}
+.ops .stepMain:hover{border-color:var(--accent);color:var(--text)}
+.ops .stepMain .stepTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ops .editHint{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--faint);flex-shrink:0}
+.ops .ic.sm{width:26px;height:26px;font-size:12px}
+.ops .addStep{width:100%;background:none;border:1px dashed var(--line2);color:var(--muted);font:inherit;font-size:13px;padding:8px;border-radius:8px;cursor:pointer;transition:.15s}
+.ops .addStep:hover{border-color:var(--accent);color:var(--text)}
+
+/* builder */
+.ops .nameInput{background:none;border:none;border-bottom:2px solid var(--line2);color:var(--text);font:inherit;font-size:24px;font-weight:700;letter-spacing:-.02em;padding:4px 0;margin-top:4px;width:340px;max-width:100%}
+.ops .nameInput:focus{outline:none;border-color:var(--accent)}
+.ops .buildGrid{display:grid;grid-template-columns:1fr 260px;gap:20px;align-items:start}
+.ops .composition{display:flex;flex-direction:column;gap:10px}
+.ops .empty{color:var(--faint);border:1px dashed var(--line2);border-radius:10px;padding:24px;text-align:center}
+.ops .placement{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.ops .placeTop{display:flex;align-items:center;gap:10px}
+.ops .idx{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent);font-weight:700}
+.ops .placeName{font-weight:600}
+.ops .miniCount{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint)}
+.ops .spacer{flex:1}
+.ops .ic{width:28px;height:28px;border-radius:6px;border:1px solid var(--line2);background:var(--bg2);color:var(--muted);cursor:pointer;font-size:13px;transition:.15s}
+.ops .ic:hover:not(:disabled){background:var(--surface2);color:var(--text)}
+.ops .ic:disabled{opacity:.35;cursor:default}
+.ops .ic.x:hover{color:#e0736a;border-color:#5a3230}
+.ops .note{margin-top:10px;width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:7px;color:var(--text);font:inherit;font-size:13px;padding:8px 10px}
+.ops .note:focus{outline:none;border-color:var(--line2)}
+.ops .note::placeholder{color:var(--faint)}
+/* templates view */
+.ops .pill.tpl{color:var(--accent);border-color:var(--done-dim)}
+.ops .tplPreview{white-space:pre-wrap;font-size:12px;color:var(--muted);background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:96px;overflow:hidden;margin:0 0 10px;line-height:1.45}
+.ops .tplPreview.code{font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.ops .tplMeta{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);margin-bottom:12px}
+/* builder fields */
+.ops .fieldsBox{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:6px;display:flex;flex-direction:column;gap:8px}
+.ops .fieldsEmpty{color:var(--faint);font-size:13px}
+.ops .fieldRow{display:flex;gap:6px;align-items:center}
+.ops .fInput{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:7px;color:var(--text);font:inherit;font-size:13px;padding:7px 9px}
+.ops .fInput:focus{outline:none;border-color:var(--accent)}
+.ops .fInput.key{flex:0 0 130px;font-family:'JetBrains Mono',monospace;font-size:12px}
+.ops .placement.tpl{border-left:2px solid var(--done-dim)}
+/* run brief */
+.ops .brief{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.ops .brief .eyebrow{margin-bottom:12px;display:block}
+.ops .briefGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ops .briefField{display:flex;flex-direction:column;gap:5px}
+.ops .briefLabel{font-size:12.5px;color:var(--muted);font-weight:500}
+.ops .briefInput{background:var(--surface);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13.5px;padding:9px 11px;resize:vertical}
+.ops .briefInput:focus{outline:none;border-color:var(--accent)}
+/* run templates */
+.ops .tplSection{display:flex;flex-direction:column;gap:12px;margin-top:20px}
+.ops .tplSection .eyebrow{margin-bottom:-2px}
+.ops .tplCard{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ops .tplTop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.ops .tplName{font-weight:600}
+.ops .tplBody{white-space:pre-wrap;word-break:break-word;margin:0;padding:14px;font-size:13px;color:var(--text);line-height:1.55;max-height:340px;overflow:auto}
+.ops .tplBody.code{font-family:'JetBrains Mono',monospace;font-size:12px}
+.ops .fld{color:var(--done);font-weight:600}
+.ops .fld.empty{color:var(--accent);background:rgba(224,164,74,.12);border-radius:4px;padding:0 3px}
+/* kind picker in tpl modal */
+.ops .kindPick{display:flex;gap:8px}
+.ops .kindBtn{flex:1;background:var(--bg2);border:1px solid var(--line2);color:var(--muted);font:inherit;font-weight:600;padding:9px;border-radius:8px;cursor:pointer;transition:.15s}
+.ops .kindBtn.on{background:var(--surface2);color:var(--text);border-color:var(--accent)}
+.ops textarea.modalInput.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.ops .lede code{font-family:'JetBrains Mono',monospace;font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:4px;color:var(--accent)}
+.ops .libraryPick{position:sticky;top:20px;display:flex;flex-direction:column;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
+.ops .pickBlk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit;transition:.15s;text-align:left}
+.ops .pickBlk:hover{border-color:var(--accent);background:var(--surface2)}
+.ops .pickName{font-weight:600;font-size:13.5px}
+.ops .pickSub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--faint);margin-top:2px}
+.ops .plus{color:var(--accent);font-size:18px;font-weight:700}
+
+/* run */
+.ops .runPane{max-width:760px}
+.ops .progWrap{display:flex;align-items:center;gap:12px;margin-top:8px;min-width:260px}
+.ops .prog{flex:1;height:7px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.ops .prog>span{display:block;height:100%;background:linear-gradient(90deg,var(--done),#5fd0b0);border-radius:4px;transition:width .35s cubic-bezier(.4,0,.2,1)}
+.ops .progNum{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:var(--done)}
+.ops .checklist{display:flex;flex-direction:column;gap:12px}
+.ops .blk{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ops .blkBar{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--text);padding:14px 16px;cursor:pointer;font:inherit}
+.ops .blkBar .chev{transition:transform .18s}
+.ops .blkBar.closed .chev{transform:rotate(-90deg)}
+.ops .blkBar .blkName{font-weight:600;flex:1;text-align:left}
+.ops .row{display:flex;align-items:flex-start;gap:12px;padding:11px 16px 11px 18px;border-top:1px solid var(--line);transition:background .15s}
+.ops .row.sel{background:var(--bg2);box-shadow:inset 3px 0 0 var(--accent)}
+.ops .row:hover{background:var(--bg2)}
+.ops .chk{flex-shrink:0;width:22px;height:22px;margin-top:1px;border-radius:6px;border:1.5px solid var(--line2);background:var(--bg);color:var(--accent-ink);display:grid;place-items:center;cursor:pointer;transition:.15s;padding:0}
+.ops .chk:hover{border-color:var(--done)}
+.ops .chk.on{background:var(--done);border-color:var(--done)}
+.ops .chk svg{width:13px;height:13px}
+.ops .rowBody{flex:1;background:none;border:none;color:inherit;text-align:left;cursor:pointer;font:inherit;padding:0;display:flex;flex-direction:column;gap:4px}
+.ops .row.done .rowTitle{color:var(--faint);text-decoration:line-through}
+.ops .rowNote{font-size:12px;color:var(--muted)}
+
+/* hint */
+.ops .hint{background:var(--bg2);border-left:1px solid var(--line);padding:22px 22px 40px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.ops .hintHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.ops .closeHint{display:none;background:var(--surface);border:1px solid var(--line2);color:var(--muted);width:30px;height:30px;border-radius:7px;cursor:pointer}
+.ops .hint h2{font-size:18px;font-weight:700;letter-spacing:-.01em;margin:4px 0 14px;line-height:1.3}
+.ops .hintEmpty{color:var(--faint);margin-top:40px;text-align:center}
+.ops .noteBox{background:var(--surface);border:1px solid var(--line2);border-left:3px solid var(--accent);border-radius:8px;padding:10px 12px;margin-bottom:16px}
+.ops .noteBox .eyebrow{display:block;margin-bottom:4px}
+.ops .noteBox p{margin:0;font-size:13.5px}
+.ops .md p{margin:0 0 10px;color:var(--muted)}
+.ops .md strong{color:var(--text);font-weight:600}
+.ops .md a,.ops .noteBox a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.ops .md a:hover,.ops .noteBox a:hover{filter:brightness(1.15)}
+.ops .md img,.ops .noteBox img{max-width:100%;height:auto;display:block;margin:8px 0;border:1px solid var(--line2);border-radius:8px}
+.ops .editorTools{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.ops .editorTools .modalHint{margin-top:0}
+.ops .md ul{margin:0 0 14px;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.ops .md li{color:var(--muted);font-size:13.5px;padding-left:18px;position:relative;line-height:1.45}
+.ops .md li:before{content:"";position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:2px;background:var(--accent)}
+
+/* modal */
+.ops .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;z-index:60;padding:20px}
+.ops .modal{background:var(--surface);border:1px solid var(--line2);border-radius:14px;width:100%;max-width:560px;padding:22px;max-height:88vh;overflow-y:auto}
+.ops .modal h3{margin:2px 0 16px;font-size:17px}
+.ops .modal label{display:block}
+.ops .modal .fieldLabel{margin:14px 0 6px}
+.ops .modalInput{width:100%;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;padding:10px 12px}
+.ops .modalInput:focus{outline:none;border-color:var(--accent)}
+.ops textarea.modalInput{min-height:190px;resize:vertical;font-size:13.5px;line-height:1.55}
+.ops .modalHint{font-size:12px;color:var(--faint);margin-top:6px}
+.ops .modalBtns{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+
+.ops .backdrop{display:none}
+.ops .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--line2);color:var(--text);padding:11px 18px;border-radius:10px;z-index:80;box-shadow:0 8px 30px rgba(0,0,0,.4);font-weight:500;font-size:13.5px}
+
+@media (max-width:900px){
+  .ops,.ops.withHint{grid-template-columns:1fr}
+  .ops .rail{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;z-index:30;padding:8px 10px;border-right:none;border-top:1px solid var(--line);gap:8px;align-items:center;overflow-x:auto}
+  .ops .brand,.ops .jump,.ops .railData .eyebrow{display:none}
+  .ops .rail nav{flex-direction:row;gap:6px}
+  .ops .railData{margin:0;border:none;padding:0;flex-direction:row}
+  .ops .dataBtn{font-size:0;padding:8px 10px;gap:0}
+  .ops .main{padding-bottom:70px}
+  .ops .pane{padding:18px 16px}
+  .ops .grid,.ops .buildGrid{grid-template-columns:1fr}
+  .ops .briefGrid{grid-template-columns:1fr}
+  .ops .libraryPick{position:static}
+  .ops .hint{position:fixed;top:0;right:0;bottom:0;width:88%;max-width:380px;transform:translateX(100%);transition:transform .25s;z-index:40;height:100vh}
+  .ops .hint.open{transform:none}
+  .ops .closeHint{display:grid;place-items:center}
+  .ops .backdrop{display:block;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:35}
+}
+@media (prefers-reduced-motion:reduce){.ops *{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" class="ops"></div>
+<input type="file" id="importFile" accept="application/json,.json" style="display:none" />
+<input type="file" id="imgFile" accept="image/*" style="display:none" />
+
+<script>
+"use strict";
+
+/* ═════════════ STORAGE ADAPTER (swap me) ═════════════
+   Сейчас localStorage. Для общего прогресса на команду
+   меняешь тело трёх методов на вызовы Supabase — UI не трогается. */
+var PREFIX = "opsconsole:";
+var store = {
+  get: function(k){ try{ var v = localStorage.getItem(PREFIX+k); return v ? JSON.parse(v) : null; }catch(e){ return null; } },
+  set: function(k,v){ try{ localStorage.setItem(PREFIX+k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  del: function(k){ try{ localStorage.removeItem(PREFIX+k); }catch(e){} }
+};
+
+/* ═════════════ CONTENT (база знаний) ═════════════ */
+var SEED_BLOCKS = [
+  { id:"landing", name:"Страницы", cards:[
+    { id:"c_reg", title:"Страница регистрации на автовеб", hint:
+"**Что собрать**\n- Лендинг на GetCourse (или Tilda), выше линии сгиба — оффер + форма\n- Поля: имя, email, согласие на обработку (152-ФЗ)\n- UTM-метки прокидываются в заявку\n\n**Проверить**\n- Кнопка ведёт на спасибо-страницу\n- Мобильная вёрстка не разъезжается" },
+    { id:"c_thanks", title:"Спасибо-страница после регистрации", hint:
+"**Задача** — подтвердить регистрацию и удержать до эфира\n\n- Дата и время автовеба явно на экране\n- Кнопка «В телеграм-канал» / «Добавить в календарь»\n- Просьба проверить почту — письмо уже улетело" }
+  ]},
+  { id:"emails", name:"Email-цепочки", cards:[
+    { id:"c_autoresp", title:"Автореспондер", hint:
+"**Мгновенное письмо** сразу после регистрации\n\n- Тема без спам-слов, отправитель прогрет\n- Ссылка на комнату + дата и время в часовом поясе клиента\n- Дублирующая кнопка «Добавить в календарь»" },
+    { id:"c_pre", title:"Письма перед автовебом (прогрев)", hint:
+"**Прогревающая цепочка** в процессе GetCourse\n\n- Расписание напоминаний: за 24ч / 1ч / 15 мин\n- Каждое письмо — одна мысль и ссылка на комнату\n- Условие выхода: зарегистрирован, но не был на эфире" },
+    { id:"c_invite", title:"Письмо-приглашение на регистрацию", hint:
+"**Инвайт по базе** на регистрацию\n\n- Сегмент: кто ещё не зарегистрирован\n- Оффер эфира + дедлайн («ближайший поток»)\n- Ссылка с UTM на страницу регистрации" }
+  ]},
+  { id:"promo", name:"Промоакция", cards:[
+    { id:"c_promo", title:"Промоакция со скидками для участников", hint:
+"**Скидка для участников** автовеба\n\n- Промокод или спеццена, срок жизни оффера (дедлайн)\n- Триггер выдачи: досмотрел до оффер-точки\n- Страница оплаты и промокод протестированы" }
+  ]},
+  { id:"room", name:"Вебинарная комната", cards:[
+    { id:"c_room", title:"Вебинарная комната автовеба", hint:
+"**Комната в Bizon365**\n\n- Загружена запись, настроено расписание автозапусков\n- Имитация чата и дожимов по таймингу\n- Кнопка-оффер всплывает в нужную минуту\n- Проверены звук и качество записи" }
+  ]},
+  { id:"qa", name:"Тестирование", cards:[
+    { id:"c_test", title:"Протестировать весь путь клиента", hint:
+"**Сквозной прогон** глазами клиента\n\n- Регистрация → письма → комната → оффер → оплата\n- Тестовая заявка проходит все автоматизации\n- Проверены ссылки, таймзоны, мобильная версия" }
+  ]}
+];
+var SEED_TEMPLATES = [
+  { id:"t_invite", name:"Письмо-приглашение", kind:"text", body:
+"Тема: Приглашаем на вебинар «{{Название}}»\n\nЗдравствуйте!\n\n{{Дата}} пройдёт бесплатный вебинар «{{Название}}».\n\nНа вебинаре вы узнаете:\n{{Что узнают}}\n\nРегистрация по ссылке: {{Ссылка}}\n\nДо встречи на эфире!" },
+  { id:"t_timer", name:"Скрипт таймера на лендинг", kind:"code", body:
+"<!-- Таймер до старта вебинара «{{Название}}» -->\n<div id=\"webinar-timer\"></div>\n<script>\n  const START = \"{{Дата}}\"; // дата/время эфира\n  // …логика обратного отсчёта до START…\n<\/script>" }
+];
+
+var SEED_ACTIVITIES = [
+  { id:"autoweb", name:"Автовебинар",
+    fields:[
+      { key:"Название",   label:"Название вебинара",       type:"text" },
+      { key:"Дата",       label:"Дата и время эфира",      type:"text" },
+      { key:"Что узнают", label:"Что узнают участники",     type:"multiline" },
+      { key:"Ссылка",     label:"Ссылка на регистрацию",   type:"text" }
+    ],
+    items:[
+      { pid:"p1", blockId:"landing", note:"" },
+      { pid:"p2", blockId:"emails",  note:"" },
+      { pid:"p3", blockId:"promo",   note:"" },
+      { pid:"p4", blockId:"room",    note:"" },
+      { pid:"p5", blockId:"qa",      note:"" },
+      { pid:"p6", templateId:"t_invite" },
+      { pid:"p7", templateId:"t_timer" }
+    ]}
+];
+
+/* ═════════════ helpers ═════════════ */
+function uid(p){ return (p||"id")+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];}); }
+function resolveImg(url){
+  if(url.indexOf("asset:")===0){ var id=url.slice(6); return state.assets[id]||""; }
+  if(/^(https?:\/\/|data:image\/)/i.test(url)) return url;
+  return "";
+}
+function inline(s){
+  var out=esc(s);
+  out=out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function(m,alt,url){
+    var src=resolveImg(url); if(!src) return ""; // битая/небезопасная картинка — убираем
+    return '<img src="'+src+'" alt="'+alt+'" loading="lazy" />';
+  });
+  out=out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function(m,txt,url){
+    if(!/^(https?:\/\/|mailto:)/i.test(url)) return m;
+    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+txt+'</a>';
+  });
+  out=out.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  return out;
+}
+function mdToHtml(text){
+  var lines=String(text||"").split("\n"), out="", bul=[];
+  function flush(){ if(bul.length){ out+="<ul>"+bul.map(function(b){return "<li>"+inline(b)+"</li>";}).join("")+"</ul>"; bul=[]; } }
+  lines.forEach(function(ln){ var t=ln.trim();
+    if(t.indexOf("- ")===0){ bul.push(t.slice(2)); }
+    else if(t===""){ flush(); }
+    else { flush(); out+="<p>"+inline(t)+"</p>"; }
+  });
+  flush(); return out;
+}
+function blockById(id){ for(var i=0;i<state.blocks.length;i++){ if(state.blocks[i].id===id) return state.blocks[i]; } return null; }
+function templateById(id){ for(var i=0;i<state.templates.length;i++){ if(state.templates[i].id===id) return state.templates[i]; } return null; }
+function runProgress(r){ var t=r.cards.length||1, d=r.cards.filter(function(c){return c.checked;}).length; return {d:d,t:t,pct:Math.round(d/t*100)}; }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit"}); }
+/* подстановка {{ключ}} значениями прогона */
+function substText(text, values){
+  return String(text||"").replace(/\{\{\s*([^}]+?)\s*\}\}/g, function(m,key){
+    key=key.trim(); var v=values&&values[key];
+    return (v!=null&&String(v).trim()!=="") ? v : "⟨"+key+"⟩";
+  });
+}
+function substHtml(text, values){
+  return esc(String(text||"")).replace(/\{\{\s*([^}]+?)\s*\}\}/g, function(m,key){
+    key=key.trim(); var v=values&&values[key];
+    if(v!=null&&String(v).trim()!=="") return '<span class="fld">'+esc(v)+'</span>';
+    return '<span class="fld empty">⟨'+esc(key)+'⟩</span>';
+  });
+}
+
+/* ═════════════ STATE ═════════════ */
+var state = {
+  view:"activities", blocks:[], activities:[], runs:[], assets:{}, templates:[],
+  draft:null, runId:null, selKey:null, openBlocks:{}, hintOpen:false, editCard:null, editTpl:null
+};
+(function init(){
+  var b=store.get("blocks"); if(!b){ b=clone(SEED_BLOCKS); store.set("blocks",b); }
+  var a=store.get("activities"); if(!a){ a=clone(SEED_ACTIVITIES); store.set("activities",a); }
+  var t=store.get("templates"); if(!t){ t=clone(SEED_TEMPLATES); store.set("templates",t); }
+  var r=store.get("runs")||[];
+  state.blocks=b; state.activities=a; state.templates=t; state.runs=r; state.assets=store.get("assets")||{};
+})();
+
+function persist(){ store.set("runs",state.runs); store.set("templates",state.templates); var okA=store.set("assets",state.assets); var okB=store.set("blocks",state.blocks); var okC=store.set("activities",state.activities); return okA&&okB&&okC; }
+function commit(){ var ok=persist(); var y=window.scrollY; render(); window.scrollTo(0,y); return ok; }
+function activeRun(){ return state.runs.filter(function(r){return r.id===state.runId;})[0]||null; }
+
+/* group run cards by block preserving order */
+function runGroups(run){
+  var order=[], map={};
+  run.cards.forEach(function(c){ if(!map[c.blockId]){ map[c.blockId]={blockId:c.blockId,blockName:c.blockName,cards:[]}; order.push(c.blockId);} map[c.blockId].cards.push(c); });
+  return order.map(function(id){return map[id];});
+}
+
+/* ═════════════ ACTIONS ═════════════ */
+function startRun(a){
+  var cards=[], tpls=[];
+  a.items.forEach(function(it){
+    if(it.blockId){
+      var b=blockById(it.blockId); if(!b) return;
+      b.cards.forEach(function(c){ cards.push({ key:it.pid+":"+c.id, blockId:b.id, blockName:b.name, title:c.title, hint:c.hint, note:it.note||"", checked:false }); });
+    } else if(it.templateId){
+      var t=templateById(it.templateId); if(!t) return;
+      tpls.push({ tid:it.pid, name:t.name, kind:t.kind||"text", body:t.body }); // снимок текста шаблона
+    }
+  });
+  var run={ id:uid("run"), activityId:a.id, activityName:a.name, createdAt:Date.now(),
+    fields:clone(a.fields||[]), values:{}, cards:cards, templates:tpls };
+  state.runs.unshift(run); state.runId=run.id; state.selKey=null; state.openBlocks={}; state.hintOpen=false; state.view="run"; commit();
+}
+function openRun(r){ if(!r.values) r.values={}; if(!r.fields) r.fields=[]; if(!r.templates) r.templates=[]; state.runId=r.id; state.selKey=null; state.openBlocks={}; state.hintOpen=false; state.view="run"; commit(); }
+function toggle(key){ var r=activeRun(); if(!r) return; r.cards.forEach(function(c){ if(c.key===key) c.checked=!c.checked; }); commit(); }
+function setValue(key,val){ var r=activeRun(); if(!r) return; if(!r.values) r.values={}; r.values[key]=val; } // без render (фокус)
+function resetRun(){ var r=activeRun(); if(!r) return; r.cards.forEach(function(c){c.checked=false;}); commit(); }
+function delRun(id){ state.runs=state.runs.filter(function(r){return r.id!==id;}); if(state.runId===id) state.view="activities"; commit(); }
+function copyTemplate(tid){
+  var r=activeRun(); if(!r) return; var t=(r.templates||[]).filter(function(x){return x.tid===tid;})[0]; if(!t) return;
+  var text=substText(t.body, r.values);
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(function(){toast("Скопировано");},function(){fallbackCopy(text);}); }
+  else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("Скопировано"); }catch(e){ toast("Не удалось скопировать"); }
+  document.body.removeChild(ta);
+}
+
+function newAct(){ state.draft={ id:uid("act"), name:"", fields:[], items:[] }; state.view="builder"; render(); }
+function editAct(id){ var a=state.activities.filter(function(x){return x.id===id;})[0]; if(a){ var d=clone(a); if(!d.fields) d.fields=[]; state.draft=d; state.view="builder"; render(); } }
+function addBlock(bid){ state.draft.items.push({ pid:uid("p"), blockId:bid, note:"" }); render(); }
+function addTemplateItem(tid){ state.draft.items.push({ pid:uid("p"), templateId:tid }); render(); }
+function addField(){ state.draft.fields.push({ key:"", label:"", type:"text" }); render(); }
+function rmField(i){ state.draft.fields.splice(i,1); render(); }
+function move(idx,dir){ var it=state.draft.items, j=idx+dir; if(j<0||j>=it.length) return; var t=it[idx]; it[idx]=it[j]; it[j]=t; render(); }
+function rmItem(idx){ state.draft.items.splice(idx,1); render(); }
+function saveAct(){
+  var d=state.draft; d.name=(d.name||"").trim()||"Без названия";
+  d.fields=(d.fields||[]).filter(function(f){ return (f.key||"").trim()!==""; })
+    .map(function(f){ return { key:f.key.trim(), label:(f.label||"").trim()||f.key.trim(), type:f.type||"text" }; });
+  var exists=state.activities.some(function(a){return a.id===d.id;});
+  state.activities = exists ? state.activities.map(function(a){return a.id===d.id?d:a;}) : state.activities.concat([d]);
+  state.draft=null; state.view="activities"; commit();
+}
+function delAct(id){ state.activities=state.activities.filter(function(a){return a.id!==id;}); commit(); }
+
+/* templates CRUD (мягкое удаление) */
+function activitiesUsingTemplate(tid){ return state.activities.filter(function(a){ return a.items.some(function(it){return it.templateId===tid;}); }); }
+function newTemplate(){ var t={ id:uid("tpl"), name:"Новый шаблон", kind:"text", body:"" }; state.templates.push(t); persist(); openTplEditor(t.id); }
+function openTplEditor(tid){ var t=templateById(tid); if(!t) return; state.editTpl={ id:tid, name:t.name, kind:t.kind||"text", body:t.body }; render(); }
+function saveTplEditor(){
+  var e=state.editTpl; if(!e) return; var t=templateById(e.id); if(!t){ state.editTpl=null; return commit(); }
+  t.name=(e.name||"").trim()||t.name; t.kind=e.kind||"text"; t.body=e.body;
+  state.editTpl=null; commit(); toast("Шаблон сохранён");
+}
+function delTemplate(tid){
+  var t=templateById(tid); if(!t) return;
+  var used=activitiesUsingTemplate(tid);
+  var msg="Удалить шаблон «"+t.name+"»?";
+  if(used.length) msg=usageNote(used)+"Шаблон будет удалён и вычищен из этих активностей. Прогоны не затрагиваются.\n\n"+msg;
+  if(!confirm(msg)) return;
+  state.templates=state.templates.filter(function(x){return x.id!==tid;});
+  state.activities.forEach(function(a){ a.items=a.items.filter(function(it){return it.templateId!==tid;}); });
+  commit(); toast("Шаблон удалён");
+}
+
+/* library hint editing */
+function openEditor(bid,cid){
+  var b=blockById(bid); if(!b) return; var c=b.cards.filter(function(x){return x.id===cid;})[0]; if(!c) return;
+  state.editCard={ blockId:bid, cardId:cid, title:c.title, hint:c.hint }; render();
+}
+function saveEditor(){
+  var e=state.editCard; if(!e) return; var b=blockById(e.blockId); if(!b){ state.editCard=null; return commit(); }
+  b.cards.forEach(function(c){ if(c.id===e.cardId){ c.title=(e.title||"").trim()||c.title; c.hint=e.hint; } });
+  state.editCard=null; var ok=commit();
+  toast(ok===false ? "Сохранено в этой сессии, но хранилище переполнено — тяжёлые скрины лучше ссылками" : "Подсказка сохранена");
+}
+
+/* library: block/step editing (мягкое удаление) */
+function activitiesUsingBlock(bid){ return state.activities.filter(function(a){ return a.items.some(function(it){return it.blockId===bid;}); }); }
+function usageNote(list){ var names=list.map(function(a){return "«"+a.name+"»";}).join(", "); return "Используется в активностях: "+names+".\n"; }
+
+function newBlock(){
+  var b={ id:uid("blk"), name:"Новый блок", cards:[] };
+  state.blocks.push(b); commit();
+  addStep(b.id); // сразу создаём первый шаг и открываем редактор
+}
+function renameBlock(bid,name){ var b=blockById(bid); if(b){ b.name=name; } persist(); } // без re-render, чтобы не терять фокус
+function delBlock(bid){
+  var b=blockById(bid); if(!b) return;
+  var used=activitiesUsingBlock(bid);
+  var msg="Удалить блок «"+b.name+"»?";
+  if(used.length) msg=usageNote(used)+"Блок будет удалён и вычищен из этих активностей. Прогоны не затрагиваются.\n\n"+msg;
+  if(!confirm(msg)) return;
+  state.blocks=state.blocks.filter(function(x){return x.id!==bid;});
+  state.activities.forEach(function(a){ a.items=a.items.filter(function(it){return it.blockId!==bid;}); });
+  commit(); toast("Блок удалён");
+}
+function addStep(bid){
+  var b=blockById(bid); if(!b) return;
+  var c={ id:uid("c"), title:"Новый шаг", hint:"" };
+  b.cards.push(c); persist(); openEditor(bid,c.id);
+}
+function delStep(bid,cid){
+  var b=blockById(bid); if(!b) return;
+  var used=activitiesUsingBlock(bid);
+  var msg="Удалить шаг из блока?";
+  if(used.length) msg=usageNote(used)+"Шаг исчезнет из будущих прогонов этих активностей. Активные прогоны — снимки, не затрагиваются.\n\n"+msg;
+  if(!confirm(msg)) return;
+  b.cards=b.cards.filter(function(x){return x.id!==cid;}); commit(); toast("Шаг удалён");
+}
+function moveStep(bid,cid,dir){
+  var b=blockById(bid); if(!b) return;
+  var i=b.cards.findIndex(function(x){return x.id===cid;}); var j=i+dir;
+  if(i<0||j<0||j>=b.cards.length) return;
+  var t=b.cards[i]; b.cards[i]=b.cards[j]; b.cards[j]=t; commit();
+}
+
+/* images: сжатие + встраивание как asset */
+function downscaleImage(file, cb){
+  var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){
+    var max=1000, w=img.width, h=img.height;
+    if(w>max){ h=Math.round(h*max/w); w=max; }
+    var cv=document.createElement("canvas"); cv.width=w; cv.height=h;
+    cv.getContext("2d").drawImage(img,0,0,w,h);
+    var out;
+    try{ out=cv.toDataURL("image/jpeg",0.72); }catch(e){ out=null; }
+    URL.revokeObjectURL(url); cb(out);
+  };
+  img.onerror=function(){ URL.revokeObjectURL(url); cb(null); };
+  img.src=url;
+}
+function insertImage(file){
+  if(!state.editCard){ return; }
+  if(!/^image\//.test(file.type)){ return toast("Это не картинка"); }
+  downscaleImage(file, function(dataURL){
+    if(!dataURL){ return toast("Не удалось обработать картинку"); }
+    var id=uid("img");
+    state.assets[id]=dataURL;
+    if(!store.set("assets",state.assets)){        // квота переполнена
+      delete state.assets[id];
+      return toast("Скрин не поместился в хранилище. Уменьши его или вставь ссылкой: ![](https://…)");
+    }
+    var ta=document.querySelector('textarea[data-model="editHint"]');
+    var snippet="\n![screenshot](asset:"+id+")\n";
+    if(ta){
+      var s=ta.selectionStart, e=ta.selectionEnd;
+      ta.value=ta.value.slice(0,s)+snippet+ta.value.slice(e);
+      ta.selectionStart=ta.selectionEnd=s+snippet.length;
+      state.editCard.hint=ta.value; ta.focus();
+    } else { state.editCard.hint=(state.editCard.hint||"")+snippet; }
+    toast("Скрин добавлен");
+  });
+}
+
+/* export / import */
+function exportPack(){
+  var pack={ format:"ops-console-pack", version:3, exportedAt:new Date().toISOString(), blocks:state.blocks, activities:state.activities, templates:state.templates, assets:state.assets };
+  var blob=new Blob([JSON.stringify(pack,null,2)],{type:"application/json"});
+  var url=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=url; a.download="ops-pack-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+}
+function importPack(file){
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var p=JSON.parse(rd.result);
+      if(p.format!=="ops-console-pack"){ return toast("Файл не похож на пак Оператора"); }
+      var bmap={}; state.blocks.forEach(function(b){bmap[b.id]=b;}); (p.blocks||[]).forEach(function(b){bmap[b.id]=b;});
+      state.blocks=Object.keys(bmap).map(function(k){return bmap[k];});
+      var amap={}; state.activities.forEach(function(a){amap[a.id]=a;}); (p.activities||[]).forEach(function(a){amap[a.id]=a;});
+      state.activities=Object.keys(amap).map(function(k){return amap[k];});
+      var tmap={}; state.templates.forEach(function(t){tmap[t.id]=t;}); (p.templates||[]).forEach(function(t){tmap[t.id]=t;});
+      state.templates=Object.keys(tmap).map(function(k){return tmap[k];});
+      if(p.assets){ for(var k in p.assets){ if(Object.prototype.hasOwnProperty.call(p.assets,k)) state.assets[k]=p.assets[k]; } }
+      var ok=commit();
+      if(ok===false) toast("Импортировано, но не всё поместилось: слишком много встроенных картинок");
+      else toast("Импорт: блоков "+((p.blocks||[]).length)+", шаблонов "+((p.templates||[]).length)+", активностей "+((p.activities||[]).length));
+    }catch(e){ toast("Не удалось прочитать файл"); }
+  };
+  rd.readAsText(file);
+}
+var _toastT=null;
+function toast(msg){
+  var host=document.getElementById("app")||document.body;
+  var old=host.querySelector(".toast"); if(old) old.remove();
+  var el=document.createElement("div"); el.className="toast"; el.textContent=msg; host.appendChild(el);
+  clearTimeout(_toastT); _toastT=setTimeout(function(){ el.remove(); },2600);
+}
+
+/* ═════════════ RENDER ═════════════ */
+var CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6"/></svg>';
+var CHEV='<svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 6l6 6-6 6"/></svg>';
+
+function render(){
+  var app=document.getElementById("app");
+  var hasHint = state.view==="run";
+  app.className = hasHint ? "withHint" : "";
+  app.innerHTML = renderRail() + '<main class="main">'+renderMain()+'</main>' + (hasHint?renderHint():"") + renderModal() + renderTplModal() + (hasHint&&state.hintOpen?'<div class="backdrop" data-act="closeHint"></div>':"");
+}
+
+function renderRail(){
+  var jump="";
+  if(state.view==="run"){
+    var r=activeRun();
+    if(r){
+      jump='<div class="jump"><div class="eyebrow">Прогон</div>'+runGroups(r).map(function(g){
+        var done=g.cards.filter(function(c){return c.checked;}).length, full=done===g.cards.length;
+        return '<button class="jumpItem" data-act="jump" data-block="'+g.blockId+'"><span class="jumpName">'+esc(g.blockName)+'</span><span class="count'+(full?' full':'')+'">'+done+'/'+g.cards.length+'</span></button>';
+      }).join("")+'</div>';
+    }
+  }
+  return '<aside class="rail">'+
+    '<div class="brand"><span class="dot"></span> ОПЕРАТОР</div>'+
+    '<nav>'+
+      '<button class="nav'+(state.view==="activities"?" on":"")+'" data-act="go" data-view="activities">Активности</button>'+
+      '<button class="nav'+(state.view==="library"?" on":"")+'" data-act="go" data-view="library">Библиотека</button>'+
+      '<button class="nav'+(state.view==="templates"?" on":"")+'" data-act="go" data-view="templates">Шаблоны</button>'+
+    '</nav>'+
+    jump+
+    '<div class="railData"><div class="eyebrow">Контент-паки</div>'+
+      '<button class="dataBtn" data-act="export">⤓ Экспорт</button>'+
+      '<button class="dataBtn" data-act="import">⤒ Импорт</button>'+
+    '</div>'+
+  '</aside>';
+}
+
+function renderMain(){
+  if(state.view==="activities") return renderActivities();
+  if(state.view==="library") return renderLibrary();
+  if(state.view==="templates") return renderTemplates();
+  if(state.view==="builder") return renderBuilder();
+  if(state.view==="run") return renderRun();
+  return "";
+}
+
+function renderActivities(){
+  var cards=state.activities.map(function(a){
+    var cardCount=a.items.reduce(function(n,it){ var b=it.blockId&&blockById(it.blockId); return n+(b?b.cards.length:0); },0);
+    var tplCount=a.items.filter(function(it){return it.templateId;}).length;
+    var aRuns=state.runs.filter(function(r){return r.activityId===a.id;});
+    var pills=a.items.map(function(it){
+      if(it.blockId){ var b=blockById(it.blockId); return '<span class="pill">'+esc(b?b.name:"—")+'</span>'; }
+      var t=templateById(it.templateId); return '<span class="pill tpl">▤ '+esc(t?t.name:"—")+'</span>';
+    }).join("");
+    var runsHtml=aRuns.length? '<div class="runlist">'+aRuns.slice(0,3).map(function(r){ var p=runProgress(r);
+      return '<button class="runrow" data-act="openRun" data-id="'+r.id+'"><span class="runbar"><span style="width:'+p.pct+'%"></span></span><span class="runmeta">'+p.d+'/'+p.t+'</span><span class="rundate">'+fmtDate(r.createdAt)+'</span></button>';
+    }).join("")+'</div>':"";
+    var chips='<span class="chip">'+cardCount+' шагов</span>'+(tplCount?'<span class="chip">'+tplCount+' шаблонов</span>':"")+((a.fields&&a.fields.length)?'<span class="chip">'+a.fields.length+' полей</span>':"");
+    return '<div class="card">'+
+      '<div class="actTop"><h3>'+esc(a.name)+'</h3><div class="chips">'+chips+'</div></div>'+
+      '<div class="blockline">'+pills+'</div>'+ runsHtml+
+      '<div class="actActions"><button class="btn primary" data-act="startRun" data-id="'+a.id+'">▶ Начать прогон</button>'+
+      '<button class="btn ghost" data-act="editAct" data-id="'+a.id+'">Изменить</button>'+
+      (a.id!=="autoweb"?'<button class="btn ghost danger" data-act="delAct" data-id="'+a.id+'">Удалить</button>':"")+'</div>'+
+    '</div>';
+  }).join("");
+  return '<div class="pane"><header class="head"><div><div class="eyebrow">Библиотека активностей</div><h1>Активности</h1></div>'+
+    '<button class="btn primary" data-act="newAct">＋ Собрать активность</button></header>'+
+    '<div class="grid">'+cards+'</div></div>';
+}
+
+function renderTemplates(){
+  var cards=state.templates.map(function(t){
+    var used=activitiesUsingTemplate(t.id).length;
+    var preview=esc((t.body||"").slice(0,140))+((t.body||"").length>140?"…":"");
+    return '<div class="card">'+
+      '<div class="blkHead"><h3>'+esc(t.name)+'</h3><div class="blkHeadBtns"><span class="chip">'+(t.kind==="code"?"код":"текст")+'</span>'+
+      '<button class="ic sm x" data-act="delTpl" data-id="'+t.id+'">✕</button></div></div>'+
+      '<pre class="tplPreview'+(t.kind==="code"?" code":"")+'">'+preview+'</pre>'+
+      '<div class="tplMeta">'+(used?('в '+used+' активн.'):'не используется')+'</div>'+
+      '<button class="btn ghost" data-act="editTpl" data-id="'+t.id+'">Редактировать</button>'+
+    '</div>';
+  }).join("");
+  return '<div class="pane"><header class="head"><div><div class="eyebrow">Переиспользуемые тексты</div><h1>Шаблоны</h1></div>'+
+    '<button class="btn primary" data-act="newTpl">＋ Новый шаблон</button></header>'+
+    '<p class="lede">Письма, брифы, скрипты, UTM — любой текст, который часто копируешь. Плейсхолдеры <code>{{Название}}</code>, <code>{{Дата}}</code> подставляются значениями из брифа прогона. Шаблон кладётся в активность рядом с блоками; в прогоне превращается в карточку с готовым текстом и кнопкой «Копировать».</p>'+
+    '<div class="grid">'+cards+'</div></div>';
+}
+
+function renderLibrary(){
+  var cards=state.blocks.map(function(b){
+    var lis=b.cards.map(function(c,i){
+      return '<li><div class="stepRow">'+
+        '<button class="stepMain" data-act="editCard" data-block="'+b.id+'" data-card="'+c.id+'"><span class="stepTitle">'+esc(c.title)+'</span><span class="editHint">править</span></button>'+
+        '<button class="ic sm" data-act="moveStep" data-block="'+b.id+'" data-card="'+c.id+'" data-dir="-1"'+(i===0?' disabled':'')+'>↑</button>'+
+        '<button class="ic sm" data-act="moveStep" data-block="'+b.id+'" data-card="'+c.id+'" data-dir="1"'+(i===b.cards.length-1?' disabled':'')+'>↓</button>'+
+        '<button class="ic sm x" data-act="delStep" data-block="'+b.id+'" data-card="'+c.id+'">✕</button>'+
+      '</div></li>';
+    }).join("");
+    return '<div class="card">'+
+      '<div class="blkHead"><input class="blkNameInput" data-model="blockName" data-block="'+b.id+'" value="'+esc(b.name)+'" />'+
+      '<div class="blkHeadBtns"><span class="chip">'+b.cards.length+'</span><button class="ic sm x" data-act="delBlock" data-block="'+b.id+'">✕</button></div></div>'+
+      '<ul class="cardlist">'+lis+'</ul>'+
+      '<button class="addStep" data-act="addStep" data-block="'+b.id+'">＋ Добавить шаг</button>'+
+    '</div>';
+  }).join("");
+  return '<div class="pane"><header class="head"><div><div class="eyebrow">Переиспользуемые блоки</div><h1>Библиотека</h1></div>'+
+    '<button class="btn primary" data-act="newBlock">＋ Новый блок</button></header>'+
+    '<p class="lede">Единый источник правды. Блок кладётся в активность ссылкой — правки обновляются во всех активностях и будущих прогонах (активные прогоны — снимки, не меняются). Имя блока меняется прямо в поле; шаги можно добавлять, двигать, удалять и редактировать по клику.</p>'+
+    '<div class="grid">'+cards+'</div></div>';
+}
+
+function renderBuilder(){
+  var d=state.draft;
+  var comp = d.items.length? d.items.map(function(it,i){
+    if(it.templateId){
+      var t=templateById(it.templateId);
+      return '<div class="placement tpl"><div class="placeTop">'+
+        '<span class="idx">'+String(i+1).padStart(2,"0")+'</span><span class="placeName">▤ '+esc(t?t.name:"—")+'</span>'+
+        '<span class="miniCount">шаблон</span><span class="spacer"></span>'+
+        '<button class="ic" data-act="move" data-idx="'+i+'" data-dir="-1"'+(i===0?' disabled':'')+'>↑</button>'+
+        '<button class="ic" data-act="move" data-idx="'+i+'" data-dir="1"'+(i===d.items.length-1?' disabled':'')+'>↓</button>'+
+        '<button class="ic x" data-act="rmItem" data-idx="'+i+'">✕</button></div></div>';
+    }
+    var b=blockById(it.blockId);
+    return '<div class="placement"><div class="placeTop">'+
+      '<span class="idx">'+String(i+1).padStart(2,"0")+'</span><span class="placeName">'+esc(b?b.name:"—")+'</span>'+
+      '<span class="miniCount">'+(b?b.cards.length:0)+' шаг.</span><span class="spacer"></span>'+
+      '<button class="ic" data-act="move" data-idx="'+i+'" data-dir="-1"'+(i===0?' disabled':'')+'>↑</button>'+
+      '<button class="ic" data-act="move" data-idx="'+i+'" data-dir="1"'+(i===d.items.length-1?' disabled':'')+'>↓</button>'+
+      '<button class="ic x" data-act="rmItem" data-idx="'+i+'">✕</button></div>'+
+      '<input class="note" data-model="note" data-idx="'+i+'" placeholder="Заметка блока — можно ссылку: [пример](https://…)" value="'+esc(it.note)+'" /></div>';
+  }).join("") : '<div class="empty">Пусто. Добавь блоки и шаблоны справа →</div>';
+
+  var fields=(d.fields||[]).map(function(f,i){
+    return '<div class="fieldRow">'+
+      '<input class="fInput key" data-model="fieldKey" data-idx="'+i+'" placeholder="Ключ (Название)" value="'+esc(f.key)+'" />'+
+      '<input class="fInput" data-model="fieldLabel" data-idx="'+i+'" placeholder="Подпись для Оли" value="'+esc(f.label)+'" />'+
+      '<button class="ic x" data-act="rmField" data-idx="'+i+'">✕</button></div>';
+  }).join("");
+
+  var lib=state.blocks.map(function(b){
+    return '<button class="pickBlk" data-act="addBlock" data-block="'+b.id+'"><div><div class="pickName">'+esc(b.name)+'</div><div class="pickSub">'+b.cards.length+' шагов</div></div><span class="plus">＋</span></button>';
+  }).join("");
+  var pickT=state.templates.map(function(t){
+    return '<button class="pickBlk" data-act="addTpl" data-id="'+t.id+'"><div><div class="pickName">▤ '+esc(t.name)+'</div><div class="pickSub">'+(t.kind==="code"?"код":"текст")+'</div></div><span class="plus">＋</span></button>';
+  }).join("");
+
+  return '<div class="pane"><header class="head"><div><div class="eyebrow">Конструктор</div>'+
+    '<input class="nameInput" data-model="draftName" placeholder="Название активности (напр. Марафон)" value="'+esc(d.name)+'" /></div>'+
+    '<div class="headBtns"><button class="btn ghost" data-act="cancelAct">Отмена</button><button class="btn primary" data-act="saveAct">Сохранить</button></div></header>'+
+    '<div class="buildGrid"><section class="composition">'+
+      '<div class="fieldsBox"><div class="eyebrow">Поля брифа — что Оля заполняет в прогоне</div>'+
+        (fields||'<div class="fieldsEmpty">Полей нет. Добавь, если в шаблонах есть {{плейсхолдеры}}.</div>')+
+        '<button class="addStep" data-act="addField">＋ Добавить поле</button></div>'+
+      '<div class="eyebrow" style="margin-top:6px">Состав · '+d.items.length+'</div>'+comp+
+    '</section>'+
+    '<section class="libraryPick"><div class="eyebrow">Блоки</div>'+lib+
+      '<div class="eyebrow" style="margin-top:6px">Шаблоны</div>'+(pickT||'<div class="pickSub" style="padding:4px">Пока нет шаблонов</div>')+
+    '</section></div></div>';
+}
+
+function renderRun(){
+  var r=activeRun(); if(!r) return '<div class="pane"><p class="lede">Прогон не найден.</p></div>';
+  var p=runProgress(r);
+  var groups=runGroups(r).map(function(g){
+    var open = state.openBlocks[g.blockId]!==false;
+    var done=g.cards.filter(function(c){return c.checked;}).length, full=done===g.cards.length;
+    var rows = open? g.cards.map(function(c){
+      return '<div class="row'+(c.checked?" done":"")+(state.selKey===c.key?" sel":"")+'">'+
+        '<button class="chk'+(c.checked?" on":"")+'" data-act="toggle" data-key="'+c.key+'">'+(c.checked?CHECK:"")+'</button>'+
+        '<button class="rowBody" data-act="selCard" data-key="'+c.key+'"><span class="rowTitle">'+esc(c.title)+'</span>'+
+        (c.note?'<span class="rowNote">📌 '+esc(c.note)+'</span>':"")+'</button></div>';
+    }).join("") : "";
+    return '<div class="blk" id="blk_'+g.blockId+'"><button class="blkBar'+(open?"":" closed")+'" data-act="toggleBlk" data-block="'+g.blockId+'">'+CHEV+
+      '<span class="blkName">'+esc(g.blockName)+'</span><span class="count'+(full?" full":"")+'">'+done+'/'+g.cards.length+'</span></button>'+rows+'</div>';
+  }).join("");
+  var brief="";
+  if(r.fields&&r.fields.length){
+    var rows=r.fields.map(function(f){
+      var val=(r.values&&r.values[f.key]!=null)?r.values[f.key]:"";
+      var input = f.type==="multiline"
+        ? '<textarea class="briefInput" data-model="value" data-key="'+esc(f.key)+'" rows="2">'+esc(val)+'</textarea>'
+        : '<input class="briefInput" data-model="value" data-key="'+esc(f.key)+'" value="'+esc(val)+'" />';
+      return '<label class="briefField"><span class="briefLabel">'+esc(f.label||f.key)+'</span>'+input+'</label>';
+    }).join("");
+    brief='<div class="brief"><div class="eyebrow">Бриф · заполни один раз, подставится в шаблоны</div><div class="briefGrid">'+rows+'</div></div>';
+  }
+  var tpls="";
+  if(r.templates&&r.templates.length){
+    tpls='<div class="tplSection"><div class="eyebrow">Шаблоны — готовый текст, жми «Копировать»</div>'+
+      r.templates.map(function(t){
+        return '<div class="tplCard"><div class="tplTop"><span class="tplName">▤ '+esc(t.name)+'</span>'+
+          '<button class="btn ghost" data-act="copyTpl" data-tid="'+t.tid+'">⧉ Копировать</button></div>'+
+          '<pre class="tplBody'+(t.kind==="code"?" code":"")+'">'+substHtml(t.body, r.values)+'</pre></div>';
+      }).join("")+'</div>';
+  }
+  return '<div class="pane runPane"><header class="head"><div><div class="eyebrow">'+esc(r.activityName)+' · прогон от '+new Date(r.createdAt).toLocaleDateString("ru-RU")+'</div>'+
+    '<div class="progWrap"><div class="prog"><span style="width:'+p.pct+'%"></span></div><span class="progNum">'+p.d+'/'+p.t+'</span></div></div>'+
+    '<button class="btn ghost" data-act="resetRun">Сбросить</button></header>'+
+    brief+
+    '<div class="checklist">'+groups+'</div>'+
+    tpls+'</div>';
+}
+
+function renderHint(){
+  var r=activeRun(); var sel=null;
+  if(r) sel=r.cards.filter(function(c){return c.key===state.selKey;})[0]||null;
+  var vals=r?r.values:{};
+  var inner = sel ?
+    '<div class="hintHead"><div class="eyebrow">'+esc(sel.blockName)+'</div><button class="closeHint" data-act="closeHint">✕</button></div>'+
+    '<h2>'+esc(sel.title)+'</h2>'+
+    (sel.note?'<div class="noteBox"><span class="eyebrow">Заметка проекта</span>'+mdToHtml(substText(sel.note,vals))+'</div>':"")+
+    '<div class="md">'+mdToHtml(substText(sel.hint,vals))+'</div>'
+    : '<div class="hintEmpty">Выбери карточку в чек-листе, чтобы увидеть подсказку.</div>';
+  return '<aside class="hint'+(state.hintOpen?" open":"")+'">'+inner+'</aside>';
+}
+
+function renderModal(){
+  var e=state.editCard; if(!e) return "";
+  return '<div class="overlay" data-act="closeModal"><div class="modal" data-stop="1">'+
+    '<div class="eyebrow">Библиотека · подсказка</div><h3>Редактирование шага</h3>'+
+    '<div class="eyebrow fieldLabel">Название шага</div>'+
+    '<input class="modalInput" data-model="editTitle" value="'+esc(e.title)+'" />'+
+    '<div class="eyebrow fieldLabel">Подсказка (markdown: **жирный**, «- » пункты, [текст](url) ссылки, ![](url) картинки)</div>'+
+    '<textarea class="modalInput" data-model="editHint">'+esc(e.hint)+'</textarea>'+
+    '<div class="editorTools"><button class="btn ghost" data-act="pickImage">🖼 Вставить скрин</button><span class="modalHint">или просто вставь картинку из буфера (Ctrl+V) прямо в поле</span></div>'+
+    '<div class="modalHint">Правка меняет блок в библиотеке и будущие прогоны (активные прогоны — снимки). Встроенные скрины сжимаются, но раздувают паки — для многих картинок лучше ссылки на свой хост.</div>'+
+    '<div class="modalBtns"><button class="btn ghost" data-act="closeModal">Отмена</button><button class="btn primary" data-act="saveEditor">Сохранить</button></div>'+
+  '</div></div>';
+}
+
+function renderTplModal(){
+  var e=state.editTpl; if(!e) return "";
+  return '<div class="overlay" data-act="closeTpl"><div class="modal" data-stop="1">'+
+    '<div class="eyebrow">Шаблон</div><h3>Редактирование шаблона</h3>'+
+    '<div class="eyebrow fieldLabel">Название</div>'+
+    '<input class="modalInput" data-model="tplName" value="'+esc(e.name)+'" />'+
+    '<div class="eyebrow fieldLabel">Тип</div>'+
+    '<div class="kindPick"><button class="kindBtn'+(e.kind!=="code"?" on":"")+'" data-act="tplKind" data-kind="text">Текст</button>'+
+      '<button class="kindBtn'+(e.kind==="code"?" on":"")+'" data-act="tplKind" data-kind="code">Код</button></div>'+
+    '<div class="eyebrow fieldLabel">Тело (плейсхолдеры: {{Название}}, {{Дата}} — имена должны совпадать с ключами полей)</div>'+
+    '<textarea class="modalInput'+(e.kind==="code"?" mono":"")+'" data-model="tplBody">'+esc(e.body)+'</textarea>'+
+    '<div class="modalHint">Изменение шаблона обновит его во всех активностях и будущих прогонах. Активные прогоны — снимки, не меняются.</div>'+
+    '<div class="modalBtns"><button class="btn ghost" data-act="closeTpl">Отмена</button><button class="btn primary" data-act="saveTpl">Сохранить</button></div>'+
+  '</div></div>';
+}
+
+/* ═════════════ EVENTS (delegation) ═════════════ */
+var app=document.getElementById("app");
+app.addEventListener("click", function(e){
+  var el=e.target.closest("[data-act]"); if(!el) return;
+  var a=el.dataset.act;
+  switch(a){
+    case "go": state.view=el.dataset.view; render(); break;
+    case "newAct": newAct(); break;
+    case "editAct": editAct(el.dataset.id); break;
+    case "delAct": if(confirm("Удалить активность?")) delAct(el.dataset.id); break;
+    case "addBlock": addBlock(el.dataset.block); break;
+    case "move": move(+el.dataset.idx, +el.dataset.dir); break;
+    case "rmItem": rmItem(+el.dataset.idx); break;
+    case "saveAct": saveAct(); break;
+    case "cancelAct": state.draft=null; state.view="activities"; render(); break;
+    case "startRun": startRun(state.activities.filter(function(x){return x.id===el.dataset.id;})[0]); break;
+    case "openRun": openRun(state.runs.filter(function(x){return x.id===el.dataset.id;})[0]); break;
+    case "toggle": toggle(el.dataset.key); break;
+    case "resetRun": resetRun(); break;
+    case "delRun": delRun(el.dataset.id); break;
+    case "toggleBlk": { var id=el.dataset.block; var cur=state.openBlocks[id]!==false; state.openBlocks[id]=!cur; render(); break; }
+    case "jump": { var b=el.dataset.block; state.openBlocks[b]=true; render(); var node=document.getElementById("blk_"+b); if(node) node.scrollIntoView({behavior:"smooth",block:"start"}); break; }
+    case "selCard": state.selKey=el.dataset.key; state.hintOpen=true; render(); break;
+    case "closeHint": state.hintOpen=false; render(); break;
+    case "editCard": openEditor(el.dataset.block, el.dataset.card); break;
+    case "saveEditor": saveEditor(); break;
+    case "newBlock": newBlock(); break;
+    case "delBlock": delBlock(el.dataset.block); break;
+    case "addStep": addStep(el.dataset.block); break;
+    case "delStep": delStep(el.dataset.block, el.dataset.card); break;
+    case "moveStep": moveStep(el.dataset.block, el.dataset.card, +el.dataset.dir); break;
+    case "closeModal": if(el.dataset.act==="closeModal" && !e.target.closest("[data-stop]")){ state.editCard=null; render(); } break;
+    case "newTpl": newTemplate(); break;
+    case "editTpl": openTplEditor(el.dataset.id); break;
+    case "saveTpl": saveTplEditor(); break;
+    case "delTpl": delTemplate(el.dataset.id); break;
+    case "tplKind": state.editTpl.kind=el.dataset.kind; render(); break;
+    case "closeTpl": if(el.dataset.act==="closeTpl" && !e.target.closest("[data-stop]")){ state.editTpl=null; render(); } break;
+    case "addTpl": addTemplateItem(el.dataset.id); break;
+    case "addField": addField(); break;
+    case "rmField": rmField(+el.dataset.idx); break;
+    case "copyTpl": copyTemplate(el.dataset.tid); break;
+    case "export": exportPack(); break;
+    case "import": document.getElementById("importFile").click(); break;
+    case "pickImage": document.getElementById("imgFile").click(); break;
+  }
+});
+app.addEventListener("input", function(e){
+  var el=e.target.closest("[data-model]"); if(!el) return;
+  var m=el.dataset.model;
+  if(m==="draftName") state.draft.name=el.value;
+  else if(m==="note") state.draft.items[+el.dataset.idx].note=el.value;
+  else if(m==="blockName") renameBlock(el.dataset.block, el.value);
+  else if(m==="editTitle") state.editCard.title=el.value;
+  else if(m==="editHint") state.editCard.hint=el.value;
+  else if(m==="fieldKey") state.draft.fields[+el.dataset.idx].key=el.value;
+  else if(m==="fieldLabel") state.draft.fields[+el.dataset.idx].label=el.value;
+  else if(m==="tplName") state.editTpl.name=el.value;
+  else if(m==="tplBody") state.editTpl.body=el.value;
+  else if(m==="value") setValue(el.dataset.key, el.value);
+});
+app.addEventListener("change", function(e){
+  var el=e.target.closest('[data-model="value"]'); if(!el) return;
+  setValue(el.dataset.key, el.value); commit(); // на blur — сохранить и обновить превью шаблонов
+});
+document.getElementById("importFile").addEventListener("change", function(e){
+  var f=e.target.files[0]; if(f) importPack(f); e.target.value="";
+});
+document.getElementById("imgFile").addEventListener("change", function(e){
+  var f=e.target.files[0]; if(f) insertImage(f); e.target.value="";
+});
+app.addEventListener("paste", function(e){
+  var ta=e.target.closest && e.target.closest('textarea[data-model="editHint"]'); if(!ta) return;
+  var items=(e.clipboardData||{}).items||[];
+  for(var i=0;i<items.length;i++){
+    if(items[i].type && items[i].type.indexOf("image/")===0){
+      e.preventDefault(); insertImage(items[i].getAsFile()); return;
+    }
+  }
+});
+
+render();
+
+/* Если инструмент загружен во фрейме (наш index.html внутри iframe GetCourse),
+   его собственный body — наш, можно убрать дефолтные отступы и залить фон.
+   При ПРЯМОЙ вставке в страницу GetCourse (self===top) body не трогаем. */
+if(window.self!==window.top){
+  try{
+    document.documentElement.style.margin="0";
+    document.body.style.margin="0";
+    document.body.style.background="#0E1116";
+  }catch(e){}
+}
+</script>
+</body>
+</html>
