@@ -63,8 +63,10 @@
 #app .blockline{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
 #app .pill{font-size:12px;color:var(--muted);background:var(--bg2);border:1px solid var(--line);padding:4px 9px;border-radius:7px}
 #app .runlist{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
-#app .runrow{display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;transition:.15s;width:100%}
-#app .runrow:hover{border-color:var(--line2)}
+#app .runrow{display:flex;align-items:center;gap:6px}
+#app .runopen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;cursor:pointer;font:inherit;transition:.15s}
+#app .runopen:hover{border-color:var(--line2)}
+#app .runx{flex-shrink:0}
 #app .runbar{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
 #app .runbar>span{display:block;height:100%;background:var(--done);border-radius:3px;transition:width .3s}
 #app .runmeta{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:11px;color:var(--muted)}
@@ -396,6 +398,7 @@ function toggle(key){ var r=activeRun(); if(!r) return; r.cards.forEach(function
 function setValue(key,val){ var r=activeRun(); if(!r) return; if(!r.values) r.values={}; r.values[key]=val; } // без render (фокус)
 function resetRun(){ var r=activeRun(); if(!r) return; r.cards.forEach(function(c){c.checked=false;}); commit(); }
 function delRun(id){ state.runs=state.runs.filter(function(r){return r.id!==id;}); if(state.runId===id) state.view="activities"; commit(); }
+function clearRuns(aid){ state.runs=state.runs.filter(function(r){return r.activityId!==aid;}); if(state.view==="run"&&!activeRun()) state.view="activities"; commit(); }
 function copyTemplate(tid){
   var r=activeRun(); if(!r) return; var t=(r.templates||[]).filter(function(x){return x.tid===tid;})[0]; if(!t) return;
   var text=substText(t.body, r.values);
@@ -627,8 +630,8 @@ function renderActivities(){
       if(it.blockId){ var b=blockById(it.blockId); return '<span class="pill">'+esc(b?b.name:"—")+'</span>'; }
       var t=templateById(it.templateId); return '<span class="pill tpl">▤ '+esc(t?t.name:"—")+'</span>';
     }).join("");
-    var runsHtml=aRuns.length? '<div class="runlist">'+aRuns.slice(0,3).map(function(r){ var p=runProgress(r);
-      return '<button class="runrow" data-act="openRun" data-id="'+r.id+'"><span class="runbar"><span style="width:'+p.pct+'%"></span></span><span class="runmeta">'+p.d+'/'+p.t+'</span><span class="rundate">'+fmtDate(r.createdAt)+'</span></button>';
+    var runsHtml=aRuns.length? '<div class="runlist">'+aRuns.slice(0,5).map(function(r){ var p=runProgress(r);
+      return '<div class="runrow"><button class="runopen" data-act="openRun" data-id="'+r.id+'"><span class="runbar"><span style="width:'+p.pct+'%"></span></span><span class="runmeta">'+p.d+'/'+p.t+'</span><span class="rundate">'+fmtDate(r.createdAt)+'</span></button><button class="ic sm x runx" data-act="delRun" data-id="'+r.id+'" title="Удалить прогон">✕</button></div>';
     }).join("")+'</div>':"";
     var chips='<span class="chip">'+cardCount+' шагов</span>'+(tplCount?'<span class="chip">'+tplCount+' шаблонов</span>':"")+((a.fields&&a.fields.length)?'<span class="chip">'+a.fields.length+' полей</span>':"");
     return '<div class="card">'+
@@ -636,6 +639,7 @@ function renderActivities(){
       '<div class="blockline">'+pills+'</div>'+ runsHtml+
       '<div class="actActions"><button class="btn primary" data-act="startRun" data-id="'+a.id+'">▶ Начать прогон</button>'+
       '<button class="btn ghost" data-act="editAct" data-id="'+a.id+'">Изменить</button>'+
+      (aRuns.length?'<button class="btn ghost danger" data-act="clearRuns" data-id="'+a.id+'">Очистить прогоны ('+aRuns.length+')</button>':"")+
       (a.id!=="autoweb"?'<button class="btn ghost danger" data-act="delAct" data-id="'+a.id+'">Удалить</button>':"")+'</div>'+
     '</div>';
   }).join("");
@@ -710,7 +714,7 @@ function renderBuilder(){
   var fields=(d.fields||[]).map(function(f,i){
     return '<div class="fieldRow">'+
       '<input class="fInput key" data-model="fieldKey" data-idx="'+i+'" placeholder="Ключ (Название)" value="'+esc(f.key)+'" />'+
-      '<input class="fInput" data-model="fieldLabel" data-idx="'+i+'" placeholder="Подпись для Оли" value="'+esc(f.label)+'" />'+
+      '<input class="fInput" data-model="fieldLabel" data-idx="'+i+'" placeholder="Подпись для заказчика" value="'+esc(f.label)+'" />'+
       '<button class="ic x" data-act="rmField" data-idx="'+i+'">✕</button></div>';
   }).join("");
 
@@ -725,7 +729,7 @@ function renderBuilder(){
     '<input class="nameInput" data-model="draftName" placeholder="Название активности (напр. Марафон)" value="'+esc(d.name)+'" /></div>'+
     '<div class="headBtns"><button class="btn ghost" data-act="cancelAct">Отмена</button><button class="btn primary" data-act="saveAct">Сохранить</button></div></header>'+
     '<div class="buildGrid"><section class="composition">'+
-      '<div class="fieldsBox"><div class="eyebrow">Поля брифа — что Оля заполняет в прогоне</div>'+
+      '<div class="fieldsBox"><div class="eyebrow">Поля брифа — что заказчик заполняет в прогоне</div>'+
         (fields||'<div class="fieldsEmpty">Полей нет. Добавь, если в шаблонах есть {{плейсхолдеры}}.</div>')+
         '<button class="addStep" data-act="addField">＋ Добавить поле</button></div>'+
       '<div class="eyebrow" style="margin-top:6px">Состав · '+d.items.length+'</div>'+comp+
@@ -840,7 +844,8 @@ app.addEventListener("click", function(e){
     case "openRun": openRun(state.runs.filter(function(x){return x.id===el.dataset.id;})[0]); break;
     case "toggle": toggle(el.dataset.key); break;
     case "resetRun": resetRun(); break;
-    case "delRun": delRun(el.dataset.id); break;
+    case "delRun": if(confirm("Удалить этот прогон?")) delRun(el.dataset.id); break;
+    case "clearRuns": { var aid=el.dataset.id; var cnt=state.runs.filter(function(r){return r.activityId===aid;}).length; if(confirm("Удалить все прогоны этой активности ("+cnt+")? Контент и шаблоны не затрагиваются.")) clearRuns(aid); break; }
     case "toggleBlk": { var id=el.dataset.block; var cur=state.openBlocks[id]!==false; state.openBlocks[id]=!cur; render(); break; }
     case "jump": { var b=el.dataset.block; state.openBlocks[b]=true; render(); var node=document.getElementById("blk_"+b); if(node) node.scrollIntoView({behavior:"smooth",block:"start"}); break; }
     case "selCard": state.selKey=el.dataset.key; state.hintOpen=true; render(); break;
