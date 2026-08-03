@@ -468,7 +468,9 @@ function usageNote(list){ var names=list.map(function(a){return "«"+a.name+"»"
 function newBlock(){
   var b={ id:uid("blk"), name:"Новый блок", cards:[] };
   state.blocks.push(b); commit();
-  addStep(b.id); // сразу создаём первый шаг и открываем редактор
+  // фокус на имя нового блока — пустых шагов и модалки не открываем
+  var el=document.querySelector('input[data-model="blockName"][data-block="'+b.id+'"]');
+  if(el){ el.scrollIntoView({behavior:"smooth",block:"center"}); el.focus(); el.select(); }
 }
 function renameBlock(bid,name){ var b=blockById(bid); if(b){ b.name=name; } persist(); } // без re-render, чтобы не терять фокус
 function delBlock(bid){
@@ -677,7 +679,7 @@ function renderLibrary(){
       '</div></li>';
     }).join("");
     return '<div class="card">'+
-      '<div class="blkHead"><input class="blkNameInput" data-model="blockName" data-block="'+b.id+'" value="'+esc(b.name)+'" />'+
+      '<div class="blkHead"><input class="blkNameInput" data-model="blockName" data-block="'+b.id+'" placeholder="Название блока" value="'+esc(b.name)+'" />'+
       '<div class="blkHeadBtns"><span class="chip">'+b.cards.length+'</span><button class="ic sm x" data-act="delBlock" data-block="'+b.id+'">✕</button></div></div>'+
       '<ul class="cardlist">'+lis+'</ul>'+
       '<button class="addStep" data-act="addStep" data-block="'+b.id+'">＋ Добавить шаг</button>'+
@@ -805,7 +807,7 @@ function renderModal(){
     '<textarea class="modalInput" data-model="editHint">'+esc(e.hint)+'</textarea>'+
     '<div class="editorTools"><button class="btn ghost" data-act="pickImage">🖼 Вставить скрин</button><span class="modalHint">или просто вставь картинку из буфера (Ctrl+V) прямо в поле</span></div>'+
     '<div class="modalHint">Правка меняет блок в библиотеке и будущие прогоны (активные прогоны — снимки). Встроенные скрины сжимаются, но раздувают паки — для многих картинок лучше ссылки на свой хост.</div>'+
-    '<div class="modalBtns"><button class="btn ghost" data-act="closeModal">Отмена</button><button class="btn primary" data-act="saveEditor">Сохранить</button></div>'+
+    '<div class="modalBtns"><button class="btn ghost" data-act="cancelEditor">Отмена</button><button class="btn primary" data-act="saveEditor">Сохранить</button></div>'+
   '</div></div>';
 }
 
@@ -821,7 +823,7 @@ function renderTplModal(){
     '<div class="eyebrow fieldLabel">Тело (плейсхолдеры: {{Название}}, {{Дата}} — имена должны совпадать с ключами полей)</div>'+
     '<textarea class="modalInput'+(e.kind==="code"?" mono":"")+'" data-model="tplBody">'+esc(e.body)+'</textarea>'+
     '<div class="modalHint">Изменение шаблона обновит его во всех активностях и будущих прогонах. Активные прогоны — снимки, не меняются.</div>'+
-    '<div class="modalBtns"><button class="btn ghost" data-act="closeTpl">Отмена</button><button class="btn primary" data-act="saveTpl">Сохранить</button></div>'+
+    '<div class="modalBtns"><button class="btn ghost" data-act="cancelTpl">Отмена</button><button class="btn primary" data-act="saveTpl">Сохранить</button></div>'+
   '</div></div>';
 }
 
@@ -858,12 +860,14 @@ app.addEventListener("click", function(e){
     case "delStep": delStep(el.dataset.block, el.dataset.card); break;
     case "moveStep": moveStep(el.dataset.block, el.dataset.card, +el.dataset.dir); break;
     case "closeModal": if(el.dataset.act==="closeModal" && !e.target.closest("[data-stop]")){ state.editCard=null; render(); } break;
+    case "cancelEditor": state.editCard=null; render(); break;
     case "newTpl": newTemplate(); break;
     case "editTpl": openTplEditor(el.dataset.id); break;
     case "saveTpl": saveTplEditor(); break;
     case "delTpl": delTemplate(el.dataset.id); break;
     case "tplKind": state.editTpl.kind=el.dataset.kind; render(); break;
     case "closeTpl": if(el.dataset.act==="closeTpl" && !e.target.closest("[data-stop]")){ state.editTpl=null; render(); } break;
+    case "cancelTpl": state.editTpl=null; render(); break;
     case "addTpl": addTemplateItem(el.dataset.id); break;
     case "addField": addField(); break;
     case "rmField": rmField(+el.dataset.idx); break;
