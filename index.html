@@ -162,10 +162,11 @@
 #app .progNum{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:13px;font-weight:700;color:var(--done)}
 #app .checklist{display:flex;flex-direction:column;gap:12px}
 #app .blk{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-#app .blkBar{width:100%;display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--text);padding:14px 16px;cursor:pointer;font:inherit}
+#app .blkBar{width:100%;display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px}
+#app .blkToggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:none;color:var(--text);padding:4px 0;cursor:pointer;font:inherit;text-align:left}
 #app .blkBar .chev{transition:transform .18s}
 #app .blkBar.closed .chev{transform:rotate(-90deg)}
-#app .blkBar .blkName{font-weight:600;flex:1;text-align:left}
+#app .blkBar .blkName{font-weight:600;flex:1;text-align:left;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #app .row{display:flex;align-items:flex-start;gap:12px;padding:11px 16px 11px 18px;border-top:1px solid var(--line);transition:background .15s}
 #app .row.sel{background:var(--bg2);box-shadow:inset 3px 0 0 var(--accent)}
 #app .row:hover{background:var(--bg2)}
@@ -378,6 +379,15 @@ function runGroups(run){
   var order=[], map={};
   run.cards.forEach(function(c){ if(!map[c.blockId]){ map[c.blockId]={blockId:c.blockId,blockName:c.blockName,cards:[]}; order.push(c.blockId);} map[c.blockId].cards.push(c); });
   return order.map(function(id){return map[id];});
+}
+function moveRunBlock(blockId,dir){
+  var r=activeRun(); if(!r) return;
+  var groups=runGroups(r);
+  var i=groups.findIndex(function(g){return g.blockId===blockId;}); var j=i+dir;
+  if(i<0||j<0||j>=groups.length) return;
+  var t=groups[i]; groups[i]=groups[j]; groups[j]=t;
+  var cards=[]; groups.forEach(function(g){ g.cards.forEach(function(c){ cards.push(c); }); });
+  r.cards=cards; commit();
 }
 
 /* ═════════════ ACTIONS ═════════════ */
@@ -751,7 +761,7 @@ function renderBuilder(){
 function renderRun(){
   var r=activeRun(); if(!r) return '<div class="pane"><p class="lede">Прогон не найден.</p></div>';
   var p=runProgress(r);
-  var groups=runGroups(r).map(function(g){
+  var groups=runGroups(r).map(function(g,gi,arr){
     var open = state.openBlocks[g.blockId]!==false;
     var done=g.cards.filter(function(c){return c.checked;}).length, full=done===g.cards.length;
     var rows = open? g.cards.map(function(c){
@@ -760,8 +770,12 @@ function renderRun(){
         '<button class="rowBody" data-act="selCard" data-key="'+c.key+'"><span class="rowTitle">'+esc(c.title)+'</span>'+
         (c.note?'<span class="rowNote">📌 '+esc(c.note)+'</span>':"")+'</button></div>';
     }).join("") : "";
-    return '<div class="blk" id="blk_'+g.blockId+'"><button class="blkBar'+(open?"":" closed")+'" data-act="toggleBlk" data-block="'+g.blockId+'">'+CHEV+
-      '<span class="blkName">'+esc(g.blockName)+'</span><span class="count'+(full?" full":"")+'">'+done+'/'+g.cards.length+'</span></button>'+rows+'</div>';
+    return '<div class="blk" id="blk_'+g.blockId+'"><div class="blkBar'+(open?"":" closed")+'">'+
+      '<button class="blkToggle" data-act="toggleBlk" data-block="'+g.blockId+'">'+CHEV+'<span class="blkName">'+esc(g.blockName)+'</span></button>'+
+      '<span class="count'+(full?" full":"")+'">'+done+'/'+g.cards.length+'</span>'+
+      '<button class="ic sm" data-act="moveRunBlk" data-block="'+g.blockId+'" data-dir="-1" title="Выше"'+(gi===0?' disabled':'')+'>↑</button>'+
+      '<button class="ic sm" data-act="moveRunBlk" data-block="'+g.blockId+'" data-dir="1" title="Ниже"'+(gi===arr.length-1?' disabled':'')+'>↓</button>'+
+      '</div>'+rows+'</div>';
   }).join("");
   var brief="";
   if(r.fields&&r.fields.length){
@@ -856,6 +870,7 @@ app.addEventListener("click", function(e){
     case "delRun": if(confirm("Удалить этот прогон?")) delRun(el.dataset.id); break;
     case "clearRuns": { var aid=el.dataset.id; var cnt=state.runs.filter(function(r){return r.activityId===aid;}).length; if(confirm("Удалить все прогоны этой активности ("+cnt+")? Контент и шаблоны не затрагиваются.")) clearRuns(aid); break; }
     case "toggleBlk": { var id=el.dataset.block; var cur=state.openBlocks[id]!==false; state.openBlocks[id]=!cur; render(); break; }
+    case "moveRunBlk": moveRunBlock(el.dataset.block, +el.dataset.dir); break;
     case "jump": { var b=el.dataset.block; state.openBlocks[b]=true; render(); var node=document.getElementById("blk_"+b); if(node) node.scrollIntoView({behavior:"smooth",block:"start"}); break; }
     case "selCard": state.selKey=el.dataset.key; state.hintOpen=true; render(); break;
     case "closeHint": state.hintOpen=false; render(); break;
