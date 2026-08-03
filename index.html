@@ -145,6 +145,9 @@
 #app textarea.modalInput.mono{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:12.5px}
 #app .lede code{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:4px;color:var(--accent)}
 #app .libraryPick{position:sticky;top:20px;display:flex;flex-direction:column;gap:8px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px}
+#app .pickSearch{width:100%;background:var(--surface);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13px;padding:8px 11px;margin-bottom:2px}
+#app .pickSearch:focus{outline:none;border-color:var(--accent)}
+#app .pickSearch::placeholder{color:var(--faint)}
 #app .pickBlk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--text);transition:.15s;text-align:left}
 #app .pickBlk:hover{border-color:var(--accent);background:var(--surface2)}
 #app .pickName{font-weight:600;font-size:13.5px;color:var(--text)}
@@ -356,7 +359,7 @@ function substHtml(text, values){
 /* ═════════════ STATE ═════════════ */
 var state = {
   view:"activities", blocks:[], activities:[], runs:[], assets:{}, templates:[],
-  draft:null, runId:null, selKey:null, openBlocks:{}, hintOpen:false, editCard:null, editTpl:null
+  draft:null, runId:null, selKey:null, openBlocks:{}, hintOpen:false, editCard:null, editTpl:null, pickQuery:""
 };
 (function init(){
   var b=store.get("blocks"); if(!b){ b=clone(SEED_BLOCKS); store.set("blocks",b); }
@@ -411,8 +414,8 @@ function fallbackCopy(text){
   document.body.removeChild(ta);
 }
 
-function newAct(){ state.draft={ id:uid("act"), name:"", fields:[], items:[] }; state.view="builder"; render(); }
-function editAct(id){ var a=state.activities.filter(function(x){return x.id===id;})[0]; if(a){ var d=clone(a); if(!d.fields) d.fields=[]; state.draft=d; state.view="builder"; render(); } }
+function newAct(){ state.draft={ id:uid("act"), name:"", fields:[], items:[] }; state.pickQuery=""; state.view="builder"; render(); }
+function editAct(id){ var a=state.activities.filter(function(x){return x.id===id;})[0]; if(a){ var d=clone(a); if(!d.fields) d.fields=[]; state.draft=d; state.pickQuery=""; state.view="builder"; render(); } }
 function addBlock(bid){ state.draft.items.push({ pid:uid("p"), blockId:bid, note:"" }); render(); }
 function addTemplateItem(tid){ state.draft.items.push({ pid:uid("p"), templateId:tid }); render(); }
 function addField(){ state.draft.fields.push({ key:"", label:"", type:"text" }); render(); }
@@ -720,12 +723,15 @@ function renderBuilder(){
       '<button class="ic x" data-act="rmField" data-idx="'+i+'">✕</button></div>';
   }).join("");
 
-  var lib=state.blocks.map(function(b){
+  var q=(state.pickQuery||"").trim().toLowerCase();
+  var fBlocks=state.blocks.filter(function(b){ return !q || b.name.toLowerCase().indexOf(q)>=0; });
+  var fTpls=state.templates.filter(function(t){ return !q || t.name.toLowerCase().indexOf(q)>=0; });
+  var lib=fBlocks.map(function(b){
     return '<button class="pickBlk" data-act="addBlock" data-block="'+b.id+'"><div><div class="pickName">'+esc(b.name)+'</div><div class="pickSub">'+b.cards.length+' шагов</div></div><span class="plus">＋</span></button>';
-  }).join("");
-  var pickT=state.templates.map(function(t){
+  }).join("") || '<div class="pickSub" style="padding:4px">Ничего не найдено</div>';
+  var pickT=fTpls.map(function(t){
     return '<button class="pickBlk" data-act="addTpl" data-id="'+t.id+'"><div><div class="pickName">▤ '+esc(t.name)+'</div><div class="pickSub">'+(t.kind==="code"?"код":"текст")+'</div></div><span class="plus">＋</span></button>';
-  }).join("");
+  }).join("") || '<div class="pickSub" style="padding:4px">'+(q?"Ничего не найдено":"Пока нет шаблонов")+'</div>';
 
   return '<div class="pane"><header class="head"><div><div class="eyebrow">Конструктор</div>'+
     '<input class="nameInput" data-model="draftName" placeholder="Название активности (напр. Марафон)" value="'+esc(d.name)+'" /></div>'+
@@ -736,8 +742,9 @@ function renderBuilder(){
         '<button class="addStep" data-act="addField">＋ Добавить поле</button></div>'+
       '<div class="eyebrow" style="margin-top:6px">Состав · '+d.items.length+'</div>'+comp+
     '</section>'+
-    '<section class="libraryPick"><div class="eyebrow">Блоки</div>'+lib+
-      '<div class="eyebrow" style="margin-top:6px">Шаблоны</div>'+(pickT||'<div class="pickSub" style="padding:4px">Пока нет шаблонов</div>')+
+    '<section class="libraryPick"><input id="pickSearch" class="pickSearch" data-model="pickQuery" placeholder="Поиск по блокам и шаблонам…" value="'+esc(state.pickQuery||"")+'" />'+
+      '<div class="eyebrow">Блоки</div>'+lib+
+      '<div class="eyebrow" style="margin-top:6px">Шаблоны</div>'+pickT+
     '</section></div></div>';
 }
 
@@ -890,6 +897,12 @@ app.addEventListener("input", function(e){
   else if(m==="tplName") state.editTpl.name=el.value;
   else if(m==="tplBody") state.editTpl.body=el.value;
   else if(m==="value") setValue(el.dataset.key, el.value);
+  else if(m==="pickQuery"){
+    state.pickQuery=el.value;
+    var y=window.scrollY; render(); window.scrollTo(0,y);
+    var s=document.getElementById("pickSearch");
+    if(s){ s.focus(); var v=s.value.length; try{ s.setSelectionRange(v,v); }catch(e2){} }
+  }
 });
 app.addEventListener("change", function(e){
   var el=e.target.closest('[data-model="value"]'); if(!el) return;
