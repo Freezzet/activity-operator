@@ -148,6 +148,9 @@
 #app .pickSearch{width:100%;background:var(--surface);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:inherit;font-size:13px;padding:8px 11px;margin-bottom:2px}
 #app .pickSearch:focus{outline:none;border-color:var(--accent)}
 #app .pickSearch::placeholder{color:var(--faint)}
+#app .viewSearch{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line2);border-radius:9px;color:var(--text);font:inherit;font-size:14px;padding:10px 13px;margin:-6px 0 18px}
+#app .viewSearch:focus{outline:none;border-color:var(--accent)}
+#app .viewSearch::placeholder{color:var(--faint)}
 #app .pickBlk{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit;color:var(--text);transition:.15s;text-align:left}
 #app .pickBlk:hover{border-color:var(--accent);background:var(--surface2)}
 #app .pickName{font-weight:600;font-size:13.5px;color:var(--text)}
@@ -360,7 +363,7 @@ function substHtml(text, values){
 /* ═════════════ STATE ═════════════ */
 var state = {
   view:"activities", blocks:[], activities:[], runs:[], assets:{}, templates:[],
-  draft:null, runId:null, selKey:null, openBlocks:{}, hintOpen:false, editCard:null, editTpl:null, pickQuery:""
+  draft:null, runId:null, selKey:null, openBlocks:{}, hintOpen:false, editCard:null, editTpl:null, pickQuery:"", libQuery:"", tplQuery:""
 };
 (function init(){
   var b=store.get("blocks"); if(!b){ b=clone(SEED_BLOCKS); store.set("blocks",b); }
@@ -444,7 +447,7 @@ function delAct(id){ state.activities=state.activities.filter(function(a){return
 
 /* templates CRUD (мягкое удаление) */
 function activitiesUsingTemplate(tid){ return state.activities.filter(function(a){ return a.items.some(function(it){return it.templateId===tid;}); }); }
-function newTemplate(){ var t={ id:uid("tpl"), name:"Новый шаблон", kind:"text", body:"" }; state.templates.push(t); persist(); openTplEditor(t.id); }
+function newTemplate(){ state.tplQuery=""; var t={ id:uid("tpl"), name:"Новый шаблон", kind:"text", body:"" }; state.templates.push(t); persist(); openTplEditor(t.id); }
 function openTplEditor(tid){ var t=templateById(tid); if(!t) return; state.editTpl={ id:tid, name:t.name, kind:t.kind||"text", body:t.body }; render(); }
 function saveTplEditor(){
   var e=state.editTpl; if(!e) return; var t=templateById(e.id); if(!t){ state.editTpl=null; return commit(); }
@@ -479,6 +482,7 @@ function activitiesUsingBlock(bid){ return state.activities.filter(function(a){ 
 function usageNote(list){ var names=list.map(function(a){return "«"+a.name+"»";}).join(", "); return "Используется в активностях: "+names+".\n"; }
 
 function newBlock(){
+  state.libQuery="";
   var b={ id:uid("blk"), name:"Новый блок", cards:[] };
   state.blocks.push(b); commit();
   // фокус на имя нового блока — пустых шагов и модалки не открываем
@@ -664,7 +668,9 @@ function renderActivities(){
 }
 
 function renderTemplates(){
-  var cards=state.templates.map(function(t){
+  var q=(state.tplQuery||"").trim().toLowerCase();
+  var list=state.templates.filter(function(t){ return !q || t.name.toLowerCase().indexOf(q)>=0; });
+  var cards=list.map(function(t){
     var used=activitiesUsingTemplate(t.id).length;
     var preview=esc((t.body||"").slice(0,140))+((t.body||"").length>140?"…":"");
     return '<div class="card">'+
@@ -674,15 +680,18 @@ function renderTemplates(){
       '<div class="tplMeta">'+(used?('в '+used+' активн.'):'не используется')+'</div>'+
       '<button class="btn ghost" data-act="editTpl" data-id="'+t.id+'">Редактировать</button>'+
     '</div>';
-  }).join("");
+  }).join("") || '<div class="lede">'+(q?"Ничего не найдено":"Пока нет шаблонов")+'</div>';
   return '<div class="pane"><header class="head"><div><div class="eyebrow">Переиспользуемые тексты</div><h1>Шаблоны</h1></div>'+
     '<button class="btn primary" data-act="newTpl">＋ Новый шаблон</button></header>'+
     '<p class="lede">Письма, брифы, скрипты, UTM — любой текст, который часто копируешь. Плейсхолдеры <code>{{Название}}</code>, <code>{{Дата}}</code> подставляются значениями из брифа прогона. Шаблон кладётся в активность рядом с блоками; в прогоне превращается в карточку с готовым текстом и кнопкой «Копировать».</p>'+
+    '<input id="tplSearch" class="viewSearch" data-model="tplQuery" placeholder="Поиск по шаблонам…" value="'+esc(state.tplQuery||"")+'" />'+
     '<div class="grid">'+cards+'</div></div>';
 }
 
 function renderLibrary(){
-  var cards=state.blocks.map(function(b){
+  var q=(state.libQuery||"").trim().toLowerCase();
+  var list=state.blocks.filter(function(b){ return !q || b.name.toLowerCase().indexOf(q)>=0; });
+  var cards=list.map(function(b){
     var lis=b.cards.map(function(c,i){
       return '<li><div class="stepRow">'+
         '<button class="stepMain" data-act="editCard" data-block="'+b.id+'" data-card="'+c.id+'"><span class="stepTitle">'+esc(c.title)+'</span><span class="editHint">править</span></button>'+
@@ -697,10 +706,11 @@ function renderLibrary(){
       '<ul class="cardlist">'+lis+'</ul>'+
       '<button class="addStep" data-act="addStep" data-block="'+b.id+'">＋ Добавить шаг</button>'+
     '</div>';
-  }).join("");
+  }).join("") || '<div class="lede">Ничего не найдено</div>';
   return '<div class="pane"><header class="head"><div><div class="eyebrow">Переиспользуемые блоки</div><h1>Библиотека</h1></div>'+
     '<button class="btn primary" data-act="newBlock">＋ Новый блок</button></header>'+
     '<p class="lede">Единый источник правды. Блок кладётся в активность ссылкой — правки обновляются во всех активностях и будущих прогонах (активные прогоны — снимки, не меняются). Имя блока меняется прямо в поле; шаги можно добавлять, двигать, удалять и редактировать по клику.</p>'+
+    '<input id="libSearch" class="viewSearch" data-model="libQuery" placeholder="Поиск по блокам…" value="'+esc(state.libQuery||"")+'" />'+
     '<div class="grid">'+cards+'</div></div>';
 }
 
@@ -854,7 +864,7 @@ app.addEventListener("click", function(e){
   var el=e.target.closest("[data-act]"); if(!el) return;
   var a=el.dataset.act;
   switch(a){
-    case "go": state.view=el.dataset.view; render(); break;
+    case "go": state.view=el.dataset.view; state.libQuery=""; state.tplQuery=""; render(); break;
     case "newAct": newAct(); break;
     case "editAct": editAct(el.dataset.id); break;
     case "delAct": if(confirm("Удалить активность?")) delAct(el.dataset.id); break;
@@ -917,6 +927,12 @@ app.addEventListener("input", function(e){
     var y=window.scrollY; render(); window.scrollTo(0,y);
     var s=document.getElementById("pickSearch");
     if(s){ s.focus(); var v=s.value.length; try{ s.setSelectionRange(v,v); }catch(e2){} }
+  }
+  else if(m==="libQuery"||m==="tplQuery"){
+    if(m==="libQuery") state.libQuery=el.value; else state.tplQuery=el.value;
+    var yy=window.scrollY; render(); window.scrollTo(0,yy);
+    var sid=(m==="libQuery")?"libSearch":"tplSearch", s2=document.getElementById(sid);
+    if(s2){ s2.focus(); var vv=s2.value.length; try{ s2.setSelectionRange(vv,vv); }catch(e3){} }
   }
 });
 app.addEventListener("change", function(e){
